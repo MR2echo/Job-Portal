@@ -1,1 +1,5 @@
 node_modules
+
+
+git config --global user.name "MR2echo"
+git config --global user.email "naoufal.ikkou@gmail.com"
