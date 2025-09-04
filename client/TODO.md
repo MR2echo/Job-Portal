@@ -1,0 +1,3 @@
+- [x] Import jobsApplied from src/assets/assets.js in Application.jsx
+- [x] Update tbody rows to have td elements for Company, Job Title, Location, Date, and Action
+- [x] Ensure table structure matches thead
