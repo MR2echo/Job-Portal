@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import "dotenv/config";
 import connectDB from "./config/db.js";
-import { clerkWebhooks } from "./controllers/webhooks.js";
+import clerkWebhooks from "./controllers/webhooks.js";
 
 // Initialize express app
 const app = express();
@@ -27,6 +27,10 @@ app.use(
     },
   })
 );
+
+// Raw body middleware for webhooks
+app.use('/webhooks', express.raw({ type: 'application/json' }));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
@@ -41,4 +45,4 @@ app.listen(PORT, HOST, () => {
   console.log(`Server is running at http://${HOST}:${PORT}`);
 });
 
-app.post("/jobsportal", clerkWebhooks);
+app.post("/webhooks", clerkWebhooks);

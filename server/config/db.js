@@ -7,7 +7,10 @@ const connectDB = async () => {
     console.log("MongoDB connected successfully");
   });
 
-  await mongoose.connect(process.env.MONGODB_URL, {});
+  await mongoose.connect(process.env.MONGODB_URL, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  });
 };
 
 export default connectDB;
