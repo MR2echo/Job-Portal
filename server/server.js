@@ -1,48 +1,33 @@
+import "./config/instrument.js";
+import "./config/db.js";
 import express from "express";
 import cors from "cors";
-import "dotenv/config";
+import "dotenv/config.js";
 import connectDB from "./config/db.js";
-import clerkWebhooks from "./controllers/webhooks.js";
+import * as Sentry from "@sentry/node";
 
 // Initialize express app
 const app = express();
-const PORT = process.env.PORT || 3000;
-const HOST = process.env.HOST || "127.0.0.1";
-const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(",")
-  : [];
 
 // Connect to database
 await connectDB();
 
 // Middleware
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
-  })
-);
-
-// Raw body middleware for webhooks
-app.use('/webhooks', express.raw({ type: 'application/json' }));
-
+app.use(cors());
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static("public"));
 
-// Sample route
-app.get("/", (req, res) => {
-  res.json({ message: "API is working!" });
+// Routes
+app.get("/", (req, res) => res.send("API is running..."));
+app.get("/debug-sentry", function mainHandler(req, res) {
+  throw new Error("My first Sentry error!");
 });
 
-// Start server only if this file is run directly
-app.listen(PORT, HOST, () => {
-  console.log(`Server is running at http://${HOST}:${PORT}`);
-});
+// Port
+const PORT = process.env.PORT || 5000;
 
-app.post("/webhooks", clerkWebhooks);
+// The error handler must be registered before any other error middleware and after all controllers
+Sentry.setupExpressErrorHandler(app);
+
+app.listen(PORT, () => {
+  console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+});

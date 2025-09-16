@@ -4,13 +4,14 @@ import { assets, JobCategories, JobLocations } from "../assets/assets";
 import JobCard from "./JobCard";
 
 const JobListing = () => {
-  const { searchFilter, isSearching, setSearchFilter, jobs } =
+  const { isSearched, searchFilter, setSearchFilter, jobs } =
     useContext(AppContext);
 
   const [showFilter, setShowFilter] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState([]);
+
   const [filterJobs, setFilterJobs] = useState(jobs);
 
   const handleCategoryChange = (category) => {
@@ -32,31 +33,26 @@ const JobListing = () => {
   };
 
   useEffect(() => {
-    const filtered = jobs
-      .filter((job) => {
-        const matchesCategory =
-          selectedCategory.length === 0 ||
-          selectedCategory.includes(job.category);
-        const matchesLocation =
-          selectedLocation.length === 0 ||
-          selectedLocation.includes(job.location);
-        const matchesTitle =
-          searchFilter.title === "" ||
-          job.title.toLowerCase().includes(searchFilter.title.toLowerCase());
-        const matchesLocationFilter =
-          searchFilter.location === "" ||
-          job.location.toLowerCase().includes(searchFilter.location.toLowerCase());
+    const filtered = jobs.filter((job) => {
+      const matchesCategory =
+        selectedCategory.length === 0 ||
+        selectedCategory.includes(job.category);
+      const matchesLocation =
+        selectedLocation.length === 0 ||
+        selectedLocation.includes(job.location);
+      const matchesTitle =
+        searchFilter.title === "" ||
+        job.title.toLowerCase().includes(searchFilter.title.toLowerCase());
+      const matchesLocationFilter =
+        searchFilter.location === "" ||
+        job.location
+          .toLowerCase()
+          .includes(searchFilter.location.toLowerCase());
 
-        return (
-          matchesCategory &&
-          matchesLocation &&
-          matchesTitle &&
-          matchesLocationFilter
-        );
-      })
-      .reverse();
-
+      return matchesCategory && matchesLocation && matchesTitle && matchesLocationFilter;
+    });
     setFilterJobs(filtered);
+    setCurrentPage(1);
   }, [selectedCategory, selectedLocation, jobs, searchFilter]);
 
   return (
@@ -65,7 +61,7 @@ const JobListing = () => {
 
       <div className="w-full lg:w-1/4 bg-white mx-4">
         {/* Search Filter from Hero Component */}
-        {isSearching &&
+        {isSearched &&
         (searchFilter.title !== "" || searchFilter.location !== "") ? (
           <div>
             <p className="font-medium text-lg mb-4">Search Results for:</p>
@@ -164,9 +160,11 @@ const JobListing = () => {
         <p className="mb-8">Get your desired job from top companies</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filterJobs.slice((currentPage - 1) * 6, currentPage * 6).map((job) => (
-            <JobCard key={job.id} job={job} />
-          ))}
+          {filterJobs
+            .slice((currentPage - 1) * 6, currentPage * 6)
+            .map((job) => (
+              <JobCard key={job.id} job={job} />
+            ))}
         </div>
 
         {/* Pagination */}
@@ -180,20 +178,23 @@ const JobListing = () => {
                 alt="Previous"
               />
             </a>
-            {Array.from({ length: Math.ceil(filterJobs.length / 6) }, (_, index) => (
-              <a
-                key={index}
-                href="#job-listings"
-                onClick={() => setCurrentPage(index + 1)}
-                className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded-md text-gray-600 ${
-                  currentPage === index + 1
-                    ? "bg-blue-100 text-blue-500"
-                    : "text-gray-500"
-                }`}
-              >
-                {index + 1}
-              </a>
-            ))}
+            {Array.from(
+              { length: Math.ceil(filterJobs.length / 6) },
+              (_, index) => (
+                <a
+                  key={index}
+                  href="#job-listings"
+                  onClick={() => setCurrentPage(index + 1)}
+                  className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded-md text-gray-600 ${
+                    currentPage === index + 1
+                      ? "bg-blue-100 text-blue-500"
+                      : "text-gray-500"
+                  }`}
+                >
+                  {index + 1}
+                </a>
+              )
+            )}
             <a href="#job-listings" className="text-gray-600">
               <img
                 onClick={() =>

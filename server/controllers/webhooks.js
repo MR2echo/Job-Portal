@@ -1,75 +1,51 @@
-import { Webhook } from "svix";
+import express from "express";
 import User from "../models/User.js";
 
-// API Controller Function to manage Clerk User With database:
+const router = express.Router();
 
-export const clerkWebhooks = async (req, res) => {
+// Middleware: Clerk webhook handler
+
+// Clerck Webhook handler
+router.post("/clerk-webhook", async (req, res) => {
   try {
-    // Parse the raw body
-    const payload = JSON.parse(req.body.toString());
+    const { type, data } = req.body;
 
-    // create a Svix webhook instance with clerk webhook secret
-    const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
+    if (type === "user.created") {
+      await User.create({
+        _id: data.id,
+        firstName: data.first_name,
+        lastName: data.last_name,
+        email: data.email_addresses[0].email_address,
+        image: data.profile_image_url,
+      });
+      console.log(`✅ User created: ${data.id}`);
+      res.status(201).json({ message: "User created successfully" });
+    }
 
-    // verify the request with svix
-    await whook.verify(req.body, {
-      "svix-id": req.headers["svix-id"],
-      "svix-timestamp": req.headers["svix-timestamp"],
-      "svix-signature": req.headers["svix-signature"],
-    });
+    if (type === "user.updated") {
+      await User.findByIdAndUpdate(
+        data.id,
+        {
+          firstName: data.first_name,
+          lastName: data.last_name,
+          email: data.email_addresses[0]?.email_address,
+          image: data.profile_image_url,
+        },
+        { new: true }
+      );
+      console.log(`🔄User updated: ${data.id}`);
+      res.status(200).json({ message: "User updated successfully" });
+    }
 
-    // destructure the request body
-    const { type, data } = payload;
-
-    console.log("Webhook type:", type);
-    console.log("Webhook data:", data);
-
-    // switch cases for different types of events
-    switch (type) {
-      case "user.created": {
-        if (!data.id || !data.first_name || !data.last_name || !data.email_addresses || !data.email_addresses[0] || !data.image_url) {
-          console.error("Missing required data in webhook:", data);
-          res.status(400).json({ message: "Missing required user data" });
-          break;
-        }
-        const UserData = {
-          _id: data.id,
-          name: data.first_name + " " + data.last_name,
-          email: data.email_addresses[0].email_address,
-          image: data.image_url,
-          resume: "",
-        };
-        console.log("UserData to create:", UserData);
-        await User.create(UserData);
-        res.json({ message: "User created successfully" });
-        break;
-      }
-
-      case "user.deleted": {
-        await User.findByIdAndDelete(data.id);
-        res.json({ message: "User deleted successfully" });
-        break;
-      }
-
-      case "user.updated": {
-        const UserData = {
-          name: data.first_name + " " + data.last_name,
-          email: data.email_addresses[0].email_address,
-          image: data.image_url,
-        };
-        await User.findByIdAndUpdate(data.id, UserData);
-        res.json({ message: "User updated successfully" });
-        break;
-      }
-
-      default:
-        break;
+    if (type === "user.deleted") {
+      await User.findByIdAndDelete(data.id);
+      console.log(`❌ User deleted: ${data.id}`);
+      res.status(200).json({ message: "User deleted successfully" });
     }
   } catch (error) {
-    console.error("Error handling webhook:", error);
-    res.status(400).json({ message: "Webhook Error" });
+    console.error("Error processing Clerk webhook:", error);
+    res.status(500).json({ message: "Internal server error" });
   }
-};
+});
 
-// export default manageClerkUser;
-export default clerkWebhooks;
+export default router;

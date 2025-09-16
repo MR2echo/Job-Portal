@@ -1,3 +1,6 @@
-- [x] Import jobsApplied from src/assets/assets.js in Application.jsx
-- [x] Update tbody rows to have td elements for Company, Job Title, Location, Date, and Action
-- [x] Ensure table structure matches thead
+# TODO: Fix Job Listings Empty Issue
+
+## Tasks
+- [ ] Fix AppContext.jsx: Import jobsData, set initial jobs to jobsData, fix backendURL typos to backendUrl
+- [ ] Fix JobListing.jsx: Correct isShearched to isSearched, fix filtering useEffect logic, fix matchingCategory typo, remove invalid logger line
+- [ ] Test the application to ensure job listings display correctly
