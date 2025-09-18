@@ -14,11 +14,54 @@ const RecruiterLoging = () => {
 
   const { setShowRecruiterLogin } = useContext(AppContext);
 
-  const onSubmitHandler = (e) => {
+  const onSubmitHandler = async (e) => {
     e.preventDefault();
 
     if (state === "Sign Up" && !isTextDataSubmitted) {
       setIsTextDataSubmitted(true);
+    } else if (state === "Sign Up" && isTextDataSubmitted) {
+      // Register the company
+      const formData = new FormData();
+      formData.append("name", name);
+      formData.append("email", email);
+      formData.append("password", password);
+      formData.append("image", image);
+
+      try {
+        const response = await fetch("http://localhost:5000/api/company/register", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await response.json();
+        if (data.success) {
+          alert("Company registered successfully!");
+          setShowRecruiterLogin(false);
+        } else {
+          alert(data.message);
+        }
+      } catch (error) {
+        alert("Error registering company");
+      }
+    } else if (state === "Login") {
+      // Handle login
+      try {
+        const response = await fetch("http://localhost:5000/api/company/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await response.json();
+        if (data.success) {
+          alert("Login successful!");
+          setShowRecruiterLogin(false);
+        } else {
+          alert(data.message);
+        }
+      } catch (error) {
+        alert("Error logging in");
+      }
     }
   };
 
