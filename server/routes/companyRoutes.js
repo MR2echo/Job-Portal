@@ -1,40 +1,41 @@
 import express from "express";
 import {
-  changeJobApplicationStatus,
-  changeJobVisibility,
-  companyLogin,
+  ChangeJobApplicationStatus,
+  ChangeVisiblity,
   getCompanyData,
-  getCompanyJobsApplication,
+  getCompanyJobApplicants,
   getCompanyPostedJobs,
-  postNewJob,
-  registerNewCompany,
+  loginCompany,
+  postJob,
+  registerCompany,
 } from "../controllers/companyController.js";
 import upload from "../config/multer.js";
+import { protectCompany } from "../middlewares/authMidleware.js";
 
 const router = express.Router();
 
 // Register a company
-router.post("/register", upload.single("image"), registerNewCompany);
+router.post("/register", upload.single("image"), registerCompany);
 
 // Company login
-router.post("/login", companyLogin);
+router.post("/login", loginCompany);
 
 // Get company data
-router.get("/company", getCompanyData);
+router.get("/company", protectCompany, getCompanyData);
 
-// Post a new job
-router.post("/post-job", postNewJob);
+// Post a job
+router.post("/post-job", protectCompany, postJob);
 
-// Get Applications Data of Company
-router.get("/applications", getCompanyJobsApplication);
+// Get Applicants Data of Company
+router.get("/applicants", protectCompany, getCompanyJobApplicants);
 
 // Get Company Job List
-router.get("/list-jobs", getCompanyPostedJobs);
+router.get("/list-job", protectCompany, getCompanyPostedJobs);
 
-// Change Job Application Status
-router.post("/change-application-status", changeJobApplicationStatus);
+// Change Applications Status
+router.post("/change-status", protectCompany, ChangeJobApplicationStatus);
 
-// Change Job Visibility
-router.post("/change-job-visibility", changeJobVisibility);
+// Change Applications Visibility
+router.post("/change-visiblity", protectCompany, ChangeVisiblity);
 
 export default router;

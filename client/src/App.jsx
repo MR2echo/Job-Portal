@@ -10,6 +10,8 @@ import AddJob from "./pages/AddJob.jsx";
 import ManageJobs from "./pages/ManageJobs.jsx";
 import ViewApplications from "./pages/ViewApplications.jsx";
 import "quill/dist/quill.snow.css";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const App = () => {
   const { showRecruiterLogin, companyToken } = useContext(AppContext);
@@ -17,6 +19,7 @@ const App = () => {
   return (
     <div>
       {showRecruiterLogin && <RecruiterLoging />}
+      <ToastContainer />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/application" element={<Application />} />

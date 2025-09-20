@@ -8,15 +8,12 @@ export const AppContext = createContext();
 
 export const AppContextProvider = (props) => {
   const backendUrl =
-    import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+    import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:5000"; // remove extra space
 
   const { user } = useUser();
   const { getToken } = useAuth();
 
-  const [searchFilter, setSearchFilter] = useState({
-    title: "",
-    location: "",
-  });
+  const [searchFilter, setSearchFilter] = useState({ title: "", location: "" });
 
   const [isSearched, setIsSearched] = useState(false);
 
@@ -26,7 +23,9 @@ export const AppContextProvider = (props) => {
 
   const [companyToken, setCompanyToken] = useState(null);
 
-  const [companyData, setCompanyData] = useState(null);
+  const [companyData, setCompanyData] = useState(
+    JSON.parse(localStorage.getItem("companyData")) || null
+  );
 
   const [userData, setUserData] = useState(null);
 
@@ -35,10 +34,9 @@ export const AppContextProvider = (props) => {
   // Function to fetch jobs
   const fetchJobs = async () => {
     try {
-      const { data } = await axios.get(`${backendUrl}/api/jobs`);
+      const { data } = await axios.get(backendUrl + "/api/jobs");
       if (data.success) {
         setJobs(data.jobs);
-        console.log("Jobs fetched successfully");
       }
     } catch (error) {
       toast.error(error.message);
@@ -46,16 +44,18 @@ export const AppContextProvider = (props) => {
   };
 
   // Function to fetch Company Data
-  const fetchCompanyData = async () => {
+  const fetchCompanyData = async (token) => {
+    if (!token) return;
+
     try {
       const { data } = await axios.get(backendUrl + "/api/company/company", {
         headers: {
-          Authorization: `Bearer ${companyToken}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       if (data.success) {
         setCompanyData(data.company);
-        console.log("Company data fetched successfully", data.company);
+        localStorage.setItem("companyData", JSON.stringify(data.company));
       }
     } catch (error) {
       toast.error(error.message);
@@ -65,16 +65,15 @@ export const AppContextProvider = (props) => {
   // Function to fetch User Data
   const fetchUserData = async () => {
     try {
-      const toket = await getToken();
+      const token = await getToken();
 
       const { data } = await axios.get(backendUrl + "/api/users/user", {
         headers: {
-          Authorization: `Bearer ${toket}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       if (data.success) {
         setUserData(data.user);
-        console.log("User data fetched successfully", data.user);
       } else {
         toast.error(data.message);
       }
@@ -83,25 +82,25 @@ export const AppContextProvider = (props) => {
     }
   };
 
+  // On mount
   useEffect(() => {
     fetchJobs();
 
     const storedCompanyToken = localStorage.getItem("companyToken");
     if (storedCompanyToken) {
       setCompanyToken(storedCompanyToken);
+      fetchCompanyData(storedCompanyToken); // fetch immediately after refresh
     }
   }, []);
 
+  // Fetch companyData when token changes
   useEffect(() => {
-    if (companyToken) {
-      fetchCompanyData();
-    }
+    if (companyToken) fetchCompanyData(companyToken);
   }, [companyToken]);
 
+  // Fetch userData when user is available
   useEffect(() => {
-    if (user) {
-      fetchUserData();
-    }
+    if (user) fetchUserData();
   }, [user]);
 
   const value = {

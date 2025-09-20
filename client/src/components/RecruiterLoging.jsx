@@ -1,8 +1,13 @@
 import React, { useContext, useEffect, useState } from "react";
 import { assets } from "../assets/assets";
 import { AppContext } from "../context/AppContext";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 const RecruiterLoging = () => {
+  const navigate = useNavigate();
+
   const [state, setState] = useState("Login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -12,56 +17,59 @@ const RecruiterLoging = () => {
 
   const [isTextDataSubmitted, setIsTextDataSubmitted] = useState(false);
 
-  const { setShowRecruiterLogin } = useContext(AppContext);
+  const { setShowRecruiterLogin, backendUrl, setCompanyToken, setCompanyData } =
+    useContext(AppContext);
 
   const onSubmitHandler = async (e) => {
     e.preventDefault();
 
     if (state === "Sign Up" && !isTextDataSubmitted) {
-      setIsTextDataSubmitted(true);
-    } else if (state === "Sign Up" && isTextDataSubmitted) {
-      // Register the company
-      const formData = new FormData();
-      formData.append("name", name);
-      formData.append("email", email);
-      formData.append("password", password);
-      formData.append("image", image);
+      return setIsTextDataSubmitted(true);
+    }
 
-      try {
-        const response = await fetch("http://localhost:5000/api/company/register", {
-          method: "POST",
-          body: formData,
+    try {
+      if (state === "Login") {
+        const { data } = await axios.post(backendUrl + "/api/company/login", {
+          email,
+          password,
         });
-        const data = await response.json();
+
         if (data.success) {
-          alert("Company registered successfully!");
+          console.log("Login successful", data);
+          setCompanyToken(data.token);
+          setCompanyData(data.company);
+          localStorage.setItem("companyToken", data.token);
           setShowRecruiterLogin(false);
+          navigate("/dashboard");
         } else {
-          alert(data.message);
+          toast.error(data.message);
         }
-      } catch (error) {
-        alert("Error registering company");
-      }
-    } else if (state === "Login") {
-      // Handle login
-      try {
-        const response = await fetch("http://localhost:5000/api/company/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ email, password }),
-        });
-        const data = await response.json();
+      } else {
+        const formData = new FormData();
+        formData.append("name", name);
+        formData.append("email", email);
+        formData.append("password", password);
+        formData.append("image", image);
+
+        const { data } = await axios.post(
+          backendUrl + "/api/company/register",
+          formData
+        );
+
         if (data.success) {
-          alert("Login successful!");
+          console.log("Registration successful", data);
+          setCompanyToken(data.token);
+          setCompanyData(data.company);
+          localStorage.setItem("companyToken", data.token);
           setShowRecruiterLogin(false);
+          navigate("/dashboard");
         } else {
-          alert(data.message);
+          toast.error(data.message);
         }
-      } catch (error) {
-        alert("Error logging in");
       }
+    } catch (error) {
+      toast.error("An error occurred. Please try again.");
+      console.log("Login error:", error.response?.data || error.message);
     }
   };
 

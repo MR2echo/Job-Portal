@@ -163,7 +163,7 @@ const JobListing = () => {
           {filterJobs
             .slice((currentPage - 1) * 6, currentPage * 6)
             .map((job) => (
-              <JobCard key={job.id} job={job} />
+              <JobCard key={job._id || job.id } job={job} />
             ))}
         </div>
 

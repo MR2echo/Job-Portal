@@ -1,6 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useContext } from "react";
 import Quill from "quill";
 import { JobCategories, JobLocations } from "../assets/assets";
+import { AppContext } from "../context/AppContext";
+import { toast } from "react-toastify";
+import axios from "axios";
 
 const AddJob = () => {
   const [title, setTitle] = useState();
@@ -12,6 +15,41 @@ const AddJob = () => {
   const editoRef = useRef(null);
   const quillRef = useRef(null);
 
+  const { backendUrl, companyToken } = useContext(AppContext);
+
+  const onSubmitHandler = async (e) => {
+    e.preventDefault();
+
+    try {
+      const description = quillRef.current.root.innerHTML;
+
+      const { data } = await axios.post(
+        backendUrl + "/api/company/post-job",
+        {
+          title,
+          description,
+          category,
+          location,
+          level,
+          salary,
+        },
+        { headers: { Authorization: `Bearer ${companyToken}` } }
+      );
+
+      if (data.success) {
+        console.log("Job added successfully", data.job);
+        toast.success("Job added successfully");
+        setTitle("");
+        setSalary(0);
+        quillRef.current.root.innerHTML = "";
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
   useEffect(() => {
     // Initiala Qill only one
     if (!quillRef.current && editoRef.current) {
@@ -22,7 +60,10 @@ const AddJob = () => {
   }, []);
 
   return (
-    <form className="container p-4 flex flex-col items-start gap-2 min-w-2xl mx-auto">
+    <form
+      onSubmit={onSubmitHandler}
+      className="container p-4 flex flex-col items-start gap-2 min-w-2xl mx-auto"
+    >
       <div className="w-full">
         <p className="mb-2">Job Title</p>
         <input
