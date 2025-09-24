@@ -1,6 +1,9 @@
+import { requireAuth } from "@clerk/express";
 import jwt from "jsonwebtoken";
 import Company from "../models/Company.js";
 
+
+// Protect company routes with JWT
 export const protectCompany = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -43,3 +46,7 @@ export const protectCompany = async (req, res, next) => {
     });
   }
 };
+
+
+// Protect user routes using Clerk's requireAuth middleware
+export const protectUser = requireAuth();

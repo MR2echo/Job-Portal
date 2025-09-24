@@ -20,8 +20,8 @@ router.post("/register", upload.single("image"), registerCompany);
 // Company login
 router.post("/login", loginCompany);
 
-// Get company data
-router.get("/company", protectCompany, getCompanyData);
+// Get company data || New route for /me
+router.get("/me", protectCompany, getCompanyData);
 
 // Post a job
 router.post("/post-job", protectCompany, postJob);
@@ -37,5 +37,6 @@ router.post("/change-status", protectCompany, ChangeJobApplicationStatus);
 
 // Change Applications Visibility
 router.post("/change-visiblity", protectCompany, ChangeVisiblity);
+
 
 export default router;

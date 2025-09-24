@@ -1,24 +1,26 @@
 import express from "express";
-import {
-  getUserData,
-  applyForJob,
-  getUserApplicationdJobs,
-  updateUserProfile,
-} from "../controllers/userController.js";
 import upload from "../config/multer.js";
+import {
+  applyJob,
+  getUserData,
+  getUserJobApplications,
+  updateUserResume,
+} from "../controllers/userController.js";
+import { protectUser } from "../middlewares/authMidleware.js";
 
 const router = express.Router();
 
-// Get user data
-router.get("/user", getUserData);
+
+// Get logged-in user data
+router.get("/me", protectUser, getUserData);
 
 // Apply for a job
-router.post("/apply-job", applyForJob);
+router.post("/apply", protectUser, applyJob);
 
-// Get user's applied jobs
-router.get("/application", getUserApplicationdJobs);
+// Get all jobs the user applied to
+router.get("/applications", getUserJobApplications);
 
-// Update user profile (resume)
-router.put("/update-profile", upload.single("resume"), updateUserProfile);
+// Update resume
+router.post("/update-resume", upload.single("resume"), updateUserResume);
 
 export default router;

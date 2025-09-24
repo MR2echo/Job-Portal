@@ -1,12 +1,56 @@
-import React, { useState } from "react";
-import Navbar from "../components/Navbar";
-import { assets, jobsApplied } from "../assets/assets";
+import { useAuth, useUser } from "@clerk/clerk-react";
+import axios from "axios";
 import moment from "moment";
+import { useContext, useState } from "react";
+import { toast } from "react-toastify";
+import { assets, jobsApplied } from "../assets/assets";
 import Footer from "../components/Footer";
+import Navbar from "../components/Navbar";
+import { AppContext } from "../context/AppContext";
 
 const Application = () => {
+
+  const { user } = useUser()
+  const { getToken } = useAuth()
+
   const [isEdit, setsEdit] = useState(false);
   const [resume, setResume] = useState(null);
+
+  const { backendUrl, userData, userApplications, fetchUserData } = useContext(AppContext)
+
+
+  const updateResume = async () => {
+
+    try {
+
+      const formData = new FormData();
+      formData.append("resume", resume);
+
+      const token = await getToken()
+
+      const { data } = await axios.post(backendUrl + "/api/users/update-resume", formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      if (data.success) {
+        toast.success(data.message)
+        await fetchUserData()
+      } else{
+        toast.error(data.message)
+      }
+
+
+    } catch (error) {
+      toast.error(error.message)
+      console.log("Error in updating resume:", error);
+    }
+
+    setsEdit(false)
+    setResume(null)
+  }
 
   return (
     <>
@@ -14,14 +58,14 @@ const Application = () => {
       <div className="container 2xl:px-20 py-10 px-4 min-h-[65vh] mx-auto">
         <h2 className="text-xl font-semibold">Your Resume</h2>
         <div className="flex gap-2 mb-6 mt-4">
-          {isEdit ? (
+          {isEdit || userData && userData.resume === "" ? (
             <>
               <label
                 htmlFor="resumeUpload"
                 className="flex items-center cursor-pointer"
               >
                 <p className="bg-blue-100 text-blue-500 px-4 py-2 rounded-md mr-2.5">
-                  Select Resume
+                  { resume ? resume.name : "Select Resume" }
                 </p>
                 <input
                   id="resumeUpload"
@@ -33,7 +77,7 @@ const Application = () => {
                 <img src={assets.profile_upload_icon} alt="" />
               </label>
               <button
-                onClick={(e) => setsEdit(false)}
+                onClick={updateResume}
                 className="bg-green-100 text-green-500 px-4 py-2 rounded-md"
               >
                 Save
@@ -41,15 +85,18 @@ const Application = () => {
             </>
           ) : (
             <div className="flex gap-2">
-              <a
-                href=""
-                className="bg-blue-100 text-blue-600 px-4 py-2 rounded-md"
-              >
-                Resume
-              </a>
+              <a 
+  href={userData?.resume} 
+  target="_blank" 
+  rel="noopener noreferrer" 
+  className="text-blue-600 py-2 border border-blue-600 rounded-md px-4"
+>
+  View Resume
+</a>
+
               <button
                 onClick={() => setsEdit(true)}
-                className="border border-gray-600 text-black px-4 py-2 rounded-md"
+                className="border border-gray-600 text-black px-4 py-2 rounded-md cursor-pointer"
               >
                 Edit
               </button>
@@ -71,19 +118,19 @@ const Application = () => {
             </tr>
           </thead>
           <tbody>
-            {jobsApplied.map((job, index) =>
+            {userApplications.map((job, index) =>
               true ? (
                 <tr
                   key={index}
                   className="border-b border-gray-200 dark:border-gray-700"
                 >
                   <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap bg-gray-50 dark:text-white dark:bg-gray-800 flex items-center gap-2">
-                    <img src={job.logo} alt="" />
-                    {job.company}
+                    <img src={job.companyId.image} className="w-10 h-10 rounded-full" alt="" />
+                    {job.companyId.name}
                   </td>
-                  <td className="px-6 py-4">{job.title}</td>
+                  <td className="px-6 py-4">{job.jobId.title}</td>
                   <td className="px-6 py-4 bg-gray-50 dark:bg-gray-800">
-                    {job.location}
+                    {job.jobId.location}
                   </td>
                   <td className="px-6 py-4">{moment(job.date).format("ll")}</td>
                   <td className="px-6 py-4 bg-gray-50 dark:bg-gray-800">

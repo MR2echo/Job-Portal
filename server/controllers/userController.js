@@ -1,107 +1,129 @@
+import { v2 as cloudinary } from "cloudinary";
 import Job from "../models/Job.js";
-import JobApplication from "../models/jobApplication.js";
+import JobApplication from "../models/JobApplication.js";
 import User from "../models/User.js";
-import cloudinary from "../config/cloudinary.js";
 
-// Get user data
+// Get user Data
 export const getUserData = async (req, res) => {
-  const userId = req.auth.user.id;
+  const userId = req.auth().userId;
 
   try {
     const user = await User.findById(userId);
-
     if (!user) {
-      return res.json({
-        success: false,
-        message: "User not found",
-      });
+      return res.json({ success: false, message: "User Not Found" });
     }
-
-    res.json({
-      success: true,
-      user,
-      message: "User data fetched successfully",
-    });
-    console.log(user);
+    res.json({ success: true, user });
   } catch (error) {
+    console.error("❌ Error fetching user data:", error);
     res.json({ success: false, message: error.message });
   }
 };
 
-// Apply for a job
-export const applyForJob = async (req, res) => {
-  const { jobId } = req.body;
-  const userId = req.auth.user.id;
-
+// Apply For a Job
+export const applyJob = async (req, res) => {
+  
   try {
-    const isAlreadyApplied = await JobApplication.find({
-      userId,
-      jobId,
-    });
 
-    if (isAlreadyApplied.length > 0) {
+    const userId = req.auth().userId;
+    const user = await User.findById(userId); // fetch user from DB
+
+    if (!user) {
+       return res.json({
+         success: false,
+          message: "User Not Found",
+       })
+    }
+
+    const { jobId } = req.body;
+
+    if (!jobId) {
+       return res.json({
+        success: false,
+        message: "Job ID is required to apply",
+       })
+    }
+
+    // check job exists
+    const job = await Job.findById(jobId);
+    if (!job) {
+       return res.json({ success: false, message: "Job not found" });
+    }
+
+    // check if user already applied
+    const alreadyApplied = await JobApplication.findOne({
+       userId: req.auth().userId,
+       jobId: jobId,
+    })
+
+    if (alreadyApplied) {
       return res.json({
         success: false,
         message: "You have already applied for this job",
-      });
+      })
     }
 
-    const jobData = await Job.findById(jobId);
-    if (!jobData) {
-      return res.json({ success: false, message: "Job not found" });
-    }
-
-    await JobApplication.create({
-      companyId: jobData.companyId,
-      jobId,
-      userId,
-      data: Date.now(),
+    // Create a new application
+    const newApplication = await JobApplication.create({
+      userId: req.auth().userId,
+  resume: user.resume, // السيرة الذاتية
+  jobId,
+  companyId: job.companyId,
+  status: "Applied",
     });
 
-    res.json({ success: true, message: "Job application successful" });
+    res.json({ success: true, message: "Application submitted successfully", application: newApplication });
+
   } catch (error) {
+    console.error("❌ Error applying for job:", error);
     res.json({ success: false, message: error.message });
   }
+
 };
 
-// Get user's applied jobs ApplicationdJobs
-export const getUserApplicationdJobs = async (req, res) => {
+// Get user applied applications
+export const getUserJobApplications = async (req, res) => {
   try {
-    const userId = req.auth.user.id;
+    const userId = req.auth().userId;
 
-    const application = await JobApplication.find({ userId })
+    const applications = await JobApplication.find({ userId })
       .populate("companyId", "name email image")
       .populate("jobId", "title description location category level salary")
       .exec();
 
-    if (!application) {
+    if (!applications || applications.length === 0) {
       return res.json({
         success: false,
-        message: "No application found for this user.",
+        message: "No job application found for this user",
       });
     }
 
-    res.json({ success: true, application, message: "Application fetched" });
+    return res.json({ success: true, applications });
   } catch (error) {
+    console.error("❌ Error fetching applications:", error);
     res.json({ success: false, message: error.message });
   }
 };
 
 // Update user profile (resume)
-export const updateUserProfile = async (req, res) => {
+export const updateUserResume = async (req, res) => {
   try {
-    const userId = req.auth.user.id;
-    const resumeFile = req.resumeFile;
-    const userData = await User.findById(userId);
+    const userId = req.auth().userId;
+    const resumeFile = req.file; // multer stores file in req.file
 
+    const userData = await User.findById(userId);
     if (!userData) {
-      const resumeFile = await cloudinary.uploader.upload(resumeFile.path);
-      userData.resume = resumeFile.secure_url;
+      return res.json({ success: false, message: "User not found" });
+    }
+
+    if (resumeFile) {
+      const resumeUpload = await cloudinary.uploader.upload(resumeFile.path);
+      userData.resume = resumeUpload.secure_url;
     }
 
     await userData.save();
-    res.json({ success: true, userData, message: "Profile updated" });
+    return res.json({ success: true, message: "Resume Updated" });
   } catch (error) {
+    console.error("❌ Error updating resume:", error);
     res.json({ success: false, message: error.message });
   }
 };

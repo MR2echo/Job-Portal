@@ -18,9 +18,9 @@ export const getAllJobs = async (req, res) => {
 // Get a specific job by ID
 export const getJobById = async (req, res) => {
   try {
-    const id = req.params.id;
+     const id = req.params.id;
 
-    const job = await Job.findByiId(id).populate({
+    const job = await Job.findById(id).populate({
       path: "companyId",
       select: "-password",
     });

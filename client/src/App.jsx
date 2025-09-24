@@ -1,17 +1,17 @@
-import React, { useContext } from "react";
+import "quill/dist/quill.snow.css";
+import { useContext } from "react";
 import { Route, Routes } from "react-router-dom";
-import Home from "./pages/Home.jsx";
-import Application from "./pages/Application.jsx";
-import ApplyJob from "./pages/ApplyJob.jsx";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import RecruiterLoging from "./components/RecruiterLoging.jsx";
 import { AppContext } from "./context/AppContext.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
 import AddJob from "./pages/AddJob.jsx";
+import Application from "./pages/Application.jsx";
+import ApplyJob from "./pages/ApplyJob.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Home from "./pages/Home.jsx";
 import ManageJobs from "./pages/ManageJobs.jsx";
 import ViewApplications from "./pages/ViewApplications.jsx";
-import "quill/dist/quill.snow.css";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
 
 const App = () => {
   const { showRecruiterLogin, companyToken } = useContext(AppContext);

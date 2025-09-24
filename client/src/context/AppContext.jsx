@@ -1,8 +1,8 @@
-import { createContext, useEffect, useState } from "react";
-import { jobsData } from "../assets/assets";
-import axios from "axios";
-import { toast } from "react-toastify";
 import { useAuth, useUser } from "@clerk/clerk-react";
+import axios from "axios";
+import { createContext, useEffect, useState } from "react";
+import { toast } from "react-toastify";
+import { jobsData } from "../assets/assets";
 
 export const AppContext = createContext();
 
@@ -37,22 +37,22 @@ export const AppContextProvider = (props) => {
       const { data } = await axios.get(backendUrl + "/api/jobs");
       if (data.success) {
         setJobs(data.jobs);
+      } else {
+        toast.error(data.message);
       }
     } catch (error) {
       toast.error(error.message);
     }
   };
 
-  // Function to fetch Company Data
+  // Function to fetch Company Data via /me endpoint
   const fetchCompanyData = async (token) => {
     if (!token) return;
 
     try {
-      const { data } = await axios.get(backendUrl + "/api/company/company", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const { data } = await axios.get(`${backendUrl}/api/company/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
       if (data.success) {
         setCompanyData(data.company);
         localStorage.setItem("companyData", JSON.stringify(data.company));
@@ -62,25 +62,41 @@ export const AppContextProvider = (props) => {
     }
   };
 
-  // Function to fetch User Data
+  // Fetch logged-in user via /me
   const fetchUserData = async () => {
-    try {
-      const token = await getToken();
+    try  {
 
-      const { data } = await axios.get(backendUrl + "/api/users/user", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (data.success) {
-        setUserData(data.user);
-      } else {
-        toast.error(data.message);
-      }
+      const token = await getToken();
+      const { data } = await axios.get(`${backendUrl}/api/users/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+      if(data.success) setUserData(data.user);
+      else toast.error(data.message);
+
     } catch (error) {
       toast.error(error.message);
     }
   };
+
+
+  // Function to fetch user's applied application data
+  const fetchUserApplications = async () => {
+    try {
+
+      const token = await getToken()
+
+      const {data} = await axios.get(`${backendUrl}/api/users/applications`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (data.success) setUserApplications(data.applications)
+      else toast.error(data.message)
+    } catch(error) {
+      toast.error(error.message)
+    }
+  }
+
+
 
   // On mount
   useEffect(() => {
@@ -100,7 +116,7 @@ export const AppContextProvider = (props) => {
 
   // Fetch userData when user is available
   useEffect(() => {
-    if (user) fetchUserData();
+    if (user) fetchUserData(); fetchUserApplications();
   }, [user]);
 
   const value = {
@@ -121,6 +137,7 @@ export const AppContextProvider = (props) => {
     setUserData,
     userApplications,
     setUserApplications,
+    fetchUserApplications,
   }; // Define your context value here
 
   return (

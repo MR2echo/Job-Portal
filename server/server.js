@@ -1,5 +1,4 @@
 import "./config/instrument.js";
-import "./config/db.js";
 import express from "express";
 import cors from "cors";
 import "dotenv/config.js";
@@ -32,7 +31,7 @@ app.get("/debug-sentry", function mainHandler(req, res) {
 app.post("/webhooks", clerkWebhooks);
 app.use("/api/company", companyRoutes);
 app.use("/api/jobs", jobRoutes);
-app.use("/api/user", userRoute);
+app.use("/api/users", userRoute);
 
 // Port
 const PORT = process.env.PORT || 5000;

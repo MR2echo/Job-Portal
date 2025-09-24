@@ -1,17 +1,14 @@
-import Company from "../models/Company.js";
-import Job from "../models/Job.js";
 import bcrypt from "bcrypt";
 import { v2 as cloudinary } from "cloudinary";
+import Company from "../models/Company.js";
+import Job from "../models/Job.js";
+import JobApplication from "../models/JobApplication.js";
 import generateToken from "../utils/generateToken.js";
 
-// Register a new company
+// Register a new company: JWT token + cloudinary image upload + bcrypt password hashing
 export const registerCompany = async (req, res) => {
   const { name, email, password } = req.body;
-
   const imageFile = req.file;
-
-  console.log(req.file);
-  console.log(req.body);
 
   if (!name || !email || !password || !imageFile) {
     return res.json({ success: false, message: "Missing Details" });
@@ -59,21 +56,18 @@ export const loginCompany = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // Find company by email
     const company = await Company.findOne({ email });
 
     if (!company) {
       return res.json({ success: false, message: "Invalid email or password" });
     }
 
-    // Compare the provided password with the stored hashed password
     const isPasswordCorrect = await bcrypt.compare(password, company.password);
 
     if (!isPasswordCorrect) {
       return res.json({ success: false, message: "Invalid email or password" });
     }
 
-    // If authentication succeeds, return success response with token
     return res.json({
       success: true,
       company: {
@@ -85,15 +79,14 @@ export const loginCompany = async (req, res) => {
       token: generateToken(company._id),
     });
   } catch (error) {
-    // Handle unexpected errors
     return res.json({ success: false, message: error.message });
   }
 };
 
-// Get Company Data
+// Get logged-in company data (new /me endpoint)
 export const getCompanyData = async (req, res) => {
   try {
-    const company = req.company;
+    const company = req.company; // already set by protectCompany middleware
     res.json({ success: true, company });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -102,9 +95,7 @@ export const getCompanyData = async (req, res) => {
 
 // Post a new job
 export const postJob = async (req, res) => {
-  const { title, description, location, salary, level, category, visible } =
-    req.body;
-
+  const { title, description, location, salary, level, category, visible } = req.body;
   const companyId = req.company._id;
 
   try {
@@ -118,42 +109,65 @@ export const postJob = async (req, res) => {
       category,
       visible,
     });
+
     await newJob.save();
     res.json({ success: true, newJob, message: "Job Posted Successfully" });
-    console.log(newJob);
   } catch (error) {
     res.json({ success: false, message: error.message });
   }
 };
 
-// Get Company Poster Job applicants
-export const getCompanyJobApplicants = async (req, res) => {};
+// Get Company Job Applicants
+export const getCompanyJobApplicants = async (req, res) => {
+  try {
+    const companyId = req.company._id;
 
-// Get Company Posted Jobs
+    const applicants = await JobApplication.find({ companyId })
+      .populate("userId", "firstName lastName email") // ✅ populate User
+      .populate("jobId", "title location salary level category"); // ✅ populate Job
+
+    res.json({
+      success: true,
+      message: "Applicants fetched successfully",
+      applicants,
+    });
+  } catch (error) {
+    res.json({ success: false, message: error.message });
+  }
+};
+
 // Get Company Posted Jobs
 export const getCompanyPostedJobs = async (req, res) => {
   try {
     const companyId = req.company._id;
-
-    // Fetch all jobs posted by the company
     const jobs = await Job.find({ companyId });
 
-    // TODO: Adding No, of applications info in data
+    const jobsData = await Promise.all(
+      jobs.map(async (job) => {
+        const applicantsCount = await JobApplication.countDocuments({ jobId: job._id });
+        return { ...job.toObject(), applicants: applicantsCount };
+      })
+    );
 
-    res.json({ success: true, jobs, message: "Jobs fetched successfully" });
+    res.json({
+      success: true,
+      message: "Jobs fetched successfully",
+      jobsData,
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
 
-// Change job application status
-export const ChangeJobApplicationStatus = async (req, res) => {};
+// Change job application status (empty for now)
+export const ChangeJobApplicationStatus = async (req, res) => {
+  // TODO: implement logic
+};
 
 // Change job visibility
 export const ChangeVisiblity = async (req, res) => {
   try {
     const { id } = req.body;
-
     const companyId = req.company._id;
 
     const job = await Job.findById(id);
